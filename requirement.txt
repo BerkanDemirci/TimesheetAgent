@@ -1,6 +1,0 @@
-google-genai>=1.0.0
-pywebview>=5.0.0
-python-dotenv>=1.0.0
-requests>=2.31.0
-holidays>=0.50
-win11toast>=0.35
