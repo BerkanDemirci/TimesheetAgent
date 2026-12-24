@@ -1,7 +1,7 @@
 # Proje Amacı (INTENT) — Timesheet Agent
 
 ## 1. Problem: Bu Proje Neden Var?
-Her iş günü sonunda Retable tablosuna tek tek tarih, görev tipi, çalışma yeri, süre ve açıklama girmek hem tekrarlayıcı hem de zaman alıcı bir iş. Yoğun günlerde kayıt girmek unutulabiliyor; ay sonuna yaklaşıldığında ise hafta sonlarını ve Türkiye resmi tatillerini ayıklayıp hangi iş günlerinin eksik kaldığını manuel kontrol etmek ekstra yük oluşturuyor.
+Her iş günü sonunda Retable tablosuna tek tek tarih, görev tipi, çalışma yeri, süre ve açıklama girmek hem tekrarlayıcı hem de zaman alıcı bir iş. Yoğun günlerde kayıt girmek unutulabiliyor; ay sonuna yaklaşıldığında ise hangi iş günlerinin eksik kaldığını manuel kontrol etmek ve toplu bir şekilde timesheet girmek ekstra yük oluşturuyor.
 
 ## 2. Kimin İçin?
 Günlük çalışma kayıtlarını Retable (veya benzeri tablo araçları) üzerinden tutan profesyoneller ve danışmanlar için geliştirildi. Öncelikli kullanıcı benim; ancak herkese açık örnek veri (Demo Modu) sayesinde aynı ihtiyacı yaşayan herkes kendi bilgisayarında tek komutla deneyebilir.
