@@ -1,0 +1,12 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+agent.log*
+sample_data.json
+build/
+dist/
+*.spec
+*.zip
+.vscode/
+*_old.pyw
