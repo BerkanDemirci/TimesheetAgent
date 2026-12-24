@@ -59,7 +59,7 @@ Uygulama API anahtarlarının güvenliği için yerel bilgisayarda çalışır. 
 
 ### Seçenek 2: Kaynak Koddan Çalıştırma (Geliştiriciler İçin)
 ```powershell
-git clone <REPO_URL>
+git clone https://github.com/BerkanDemirci/TimesheetAgent.git
 cd TimesheetAgent
 python -m venv .venv
 .\.venv\Scripts\pip.exe install -r requirements.txt
