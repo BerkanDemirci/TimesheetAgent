@@ -4,7 +4,7 @@
 
 Tek bir cümleyle günlük veya çok günlük çalışma kaydı taslağı oluşturur, hafta sonları ile Türkiye resmi tatillerini otomatik hariç tutar, eksik iş günlerini raporlar ve hafta içi saat 16:00'da kayıt girilmemişse Windows 11 bildirimiyle hatırlatma yapar.
 
-> 🎬 **Video Demo:** *(Hazırlandığında video demo bağlantısı buraya eklenecektir.)*
+> 🎬 **Video Demo:** <video controls src="Timesheet Agent Tanıtımı.mp4" title="Title"></video>
 
 ---
 
