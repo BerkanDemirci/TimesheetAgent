@@ -5,6 +5,7 @@ import time
 import ctypes
 import logging
 import subprocess
+from html import escape
 from datetime import date, datetime, timedelta
 from logging.handlers import RotatingFileHandler
 import requests
@@ -426,6 +427,59 @@ def _check_duplicate_dates(tarihler) -> list[str]:
     return warnings
 
 
+# --- INLINE SVG GRAFİK ÜRETİCİ (Ek kütüphane gerektirmez) ---
+
+def _build_bar_chart_svg(
+    title: str,
+    subtitle: str,
+    items: list[tuple[str, float]],
+    total_hours: float,
+) -> str:
+    palette = ["#a8c7fa", "#9b72cb", "#81c995", "#fdd663", "#f28b82", "#78d9ec"]
+    width = 640
+    label_x = 16
+    bar_x = 175
+    bar_max_w = 345
+    row_h = 34
+    top_pad = 62
+    bottom_pad = 16
+    height = top_pad + len(items) * row_h + bottom_pad
+
+    max_val = max((v for _, v in items), default=1.0) or 1.0
+
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="100%" role="img" aria-label="{escape(title)}">',
+        f'  <rect x="0" y="0" width="{width}" height="{height}" rx="14" fill="#1e1f20" stroke="#3c4043" stroke-width="1"/>',
+        f'  <text x="{label_x}" y="27" fill="#e3e3e3" font-size="14" font-weight="600" font-family="Segoe UI, sans-serif">{escape(title)}</text>',
+        f'  <text x="{label_x}" y="45" fill="#9aa0a6" font-size="11.5" font-family="Segoe UI, sans-serif">{escape(subtitle)}</text>',
+        f'  <text x="{width - 16}" y="31" text-anchor="end" fill="#a8c7fa" font-size="12.5" font-weight="600" font-family="Segoe UI, sans-serif">Toplam: {total_hours:.1f} saat</text>',
+        f'  <line x1="{label_x}" y1="54" x2="{width - 16}" y2="54" stroke="#2c2d2f" stroke-width="1"/>',
+    ]
+
+    for idx, (raw_label, val) in enumerate(items):
+        y = top_pad + idx * row_h
+        label = raw_label if len(raw_label) <= 20 else raw_label[:19] + "…"
+        bar_w = max(4.0, (val / max_val) * bar_max_w)
+        pct = (val / total_hours * 100.0) if total_hours > 0 else 0.0
+        color = palette[idx % len(palette)]
+
+        parts.append(
+            f'  <text x="{label_x}" y="{y + 18}" fill="#e3e3e3" font-size="12.5" font-family="Segoe UI, sans-serif">{escape(label)}</text>'
+        )
+        parts.append(
+            f'  <rect x="{bar_x}" y="{y + 6}" width="{bar_max_w}" height="16" rx="5" fill="#161718"/>'
+        )
+        parts.append(
+            f'  <rect x="{bar_x}" y="{y + 6}" width="{bar_w:.1f}" height="16" rx="5" fill="{color}"/>'
+        )
+        parts.append(
+            f'  <text x="{bar_x + bar_max_w + 10}" y="{y + 18}" fill="#e3e3e3" font-size="12" font-family="Segoe UI, sans-serif">{val:.1f} sa <tspan fill="#9aa0a6">({pct:.0f}%)</tspan></text>'
+        )
+
+    parts.append("</svg>")
+    return "\n".join(parts)
+
+
 # --- AGENT ARAÇLARI ---
 
 def get_timesheet_entries(baslangic_tarihi: str = "", bitis_tarihi: str = "") -> dict:
@@ -491,6 +545,140 @@ def get_timesheet_entries(baslangic_tarihi: str = "", bitis_tarihi: str = "") ->
         "eksik_is_gunleri": eksik_is_gunleri,
         "resmi_tatiller": resmi_tatiller,
         "kayitlar": filtered,
+    }
+
+TR_MONTHS_SHORT = ["", "Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"]
+
+
+def generate_timesheet_chart(
+    grup_tipi: str = "task_tipi",
+    baslangic_tarihi: str = "",
+    bitis_tarihi: str = "",
+) -> dict:
+    """Kullanıcının timesheet kayıtlarından sohbet içinde gösterilecek çubuk grafik (SVG) üretir.
+
+    Args:
+        grup_tipi: Gruplama ekseni. Sadece 'task_tipi', 'gun', 'hafta', 'ay' veya 'calisma_yeri' olabilir.
+        baslangic_tarihi: GG/AA/YYYY formatında başlangıç tarihi. Boşsa içinde bulunulan ayın 1'i alınır.
+        bitis_tarihi: GG/AA/YYYY formatında bitiş tarihi. Boşsa bugünün tarihi alınır.
+    """
+    alias_map = {
+        "task_tipi": "task_tipi",
+        "gorev": "task_tipi",
+        "görev": "task_tipi",
+        "gun": "gun",
+        "gün": "gun",
+        "tarih": "gun",
+        "hafta": "hafta",
+        "haftalik": "hafta",
+        "haftalık": "hafta",
+        "ay": "ay",
+        "aylik": "ay",
+        "aylık": "ay",
+        "calisma_yeri": "calisma_yeri",
+        "çalışma_yeri": "calisma_yeri",
+        "yer": "calisma_yeri",
+    }
+    norm_group = alias_map.get(grup_tipi.strip().lower(), "")
+    if not norm_group:
+        return {
+            "status": "error",
+            "message": "Geçersiz grup_tipi. Sadece 'task_tipi', 'gun', 'hafta', 'ay' veya 'calisma_yeri' kullanılabilir.",
+        }
+
+    bugun = date.today()
+    start_d = _parse_tr_date(baslangic_tarihi) if baslangic_tarihi else bugun.replace(day=1)
+    end_d = _parse_tr_date(bitis_tarihi) if bitis_tarihi else bugun
+
+    if not start_d or not end_d:
+        return {"status": "error", "message": "Tarihler GG/AA/YYYY formatında olmalıdır."}
+
+    try:
+        user_rows = _fetch_user_rows()
+    except Exception as e:
+        logger.exception("generate_timesheet_chart okuma hatası")
+        return {"status": "error", "message": f"Kayıtlar okunamadı: {e}"}
+
+    totals: dict[str, float] = {}
+    sort_keys: dict[str, date] = {}
+    toplam_saat = 0.0
+    kayit_sayisi = 0
+    same_month = (start_d.year == end_d.year and start_d.month == end_d.month)
+
+    for r in user_rows:
+        d = _parse_tr_date(r.get("tarih", ""))
+        if not d or not (start_d <= d <= end_d):
+            continue
+        try:
+            saat = float(str(r.get("sure", "0")).replace(",", "."))
+        except ValueError:
+            saat = 0.0
+
+        if norm_group == "gun":
+            key = r.get("tarih", "") or "Belirsiz"
+            sort_keys[key] = d
+        elif norm_group == "hafta":
+            week_start = d - timedelta(days=d.weekday())
+            week_end = week_start + timedelta(days=6)
+            if same_month:
+                first_day = d.replace(day=1)
+                first_monday = first_day - timedelta(days=first_day.weekday())
+                week_num = ((week_start - first_monday).days // 7) + 1
+                disp_start = max(week_start, start_d)
+                disp_end = min(week_end, end_d)
+                key = f"{week_num}. Hafta ({disp_start.day:02d}-{disp_end.day:02d} {TR_MONTHS_SHORT[d.month]})"
+            else:
+                key = f"{week_start.strftime('%d/%m')}-{week_end.strftime('%d/%m')}"
+            sort_keys[key] = week_start
+        elif norm_group == "ay":
+            key = f"{TR_MONTHS_SHORT[d.month]} {d.year}"
+            sort_keys[key] = d.replace(day=1)
+        elif norm_group == "calisma_yeri":
+            key = r.get("calisma_yeri", "") or "Belirsiz"
+        else:
+            key = r.get("task_tipi", "") or "Belirsiz"
+
+        totals[key] = round(totals.get(key, 0.0) + saat, 2)
+        toplam_saat += saat
+        kayit_sayisi += 1
+
+    aralik_str = f"{start_d.strftime('%d/%m/%Y')} – {end_d.strftime('%d/%m/%Y')}"
+    if not totals:
+        return {
+            "status": "empty",
+            "aralik": aralik_str,
+            "message": f"{aralik_str} aralığında grafik çizilecek kayıt bulunamadı.",
+        }
+
+    if norm_group in ("gun", "hafta", "ay"):
+        items = sorted(totals.items(), key=lambda x: sort_keys.get(x[0], date.min))
+        title = {
+            "gun": "Gün Bazlı Çalışma Saatleri",
+            "hafta": "Haftalık Çalışma Saatleri",
+            "ay": "Aylık Çalışma Saatleri",
+        }[norm_group]
+    elif norm_group == "calisma_yeri":
+        items = sorted(totals.items(), key=lambda x: x[1], reverse=True)
+        title = "Çalışma Yerine Göre Saat Dağılımı"
+    else:
+        items = sorted(totals.items(), key=lambda x: x[1], reverse=True)
+        title = "Görev Tipine Göre Saat Dağılımı"
+
+    svg = _build_bar_chart_svg(
+        title=title,
+        subtitle=f"{aralik_str} • {kayit_sayisi} kayıt",
+        items=items,
+        total_hours=round(toplam_saat, 2),
+    )
+
+    return {
+        "status": "success",
+        "grup_tipi": norm_group,
+        "aralik": aralik_str,
+        "kayit_sayisi": kayit_sayisi,
+        "toplam_saat": round(toplam_saat, 2),
+        "dagilim": {k: v for k, v in items},
+        "_svg": svg,
     }
 
 
@@ -670,7 +858,10 @@ def delete_timesheet_row(row_id: int) -> dict:
         return {"status": "error", "message": detay}
 
 
-READ_ONLY_TOOLS = {"get_timesheet_entries": get_timesheet_entries}
+READ_ONLY_TOOLS = {
+    "get_timesheet_entries": get_timesheet_entries,
+    "generate_timesheet_chart": generate_timesheet_chart,
+}
 WRITE_TOOLS = {
     "add_timesheet_row": add_timesheet_row,
     "update_timesheet_row": update_timesheet_row,
@@ -755,6 +946,9 @@ Araçlar ve Kurallar:
 3. Güncelleme (`update_timesheet_row`) ve Silme (`delete_timesheet_row`):
    - Mutlaka `get_timesheet_entries` ile doğruladığın gerçek `row_id` değerini kullan; asla `row_id` uydurma.
    - Güncellemede sadece değişecek alanları gönder.
+4. Grafik / Görselleştirme (`generate_timesheet_chart`):
+   - Kullanıcı çalışma saatlerinin grafiğini, haftalık/aylık/günlük dağılımını veya görselleştirmesini istediğinde bu aracı çağır (`grup_tipi`: 'task_tipi', 'gun', 'hafta', 'ay' veya 'calisma_yeri').
+   - Grafik arayüzde otomatik olarak çizilir; yanıtında ham kod/SVG yazma, yalnızca dönen sayısal özeti 1-2 cümleyle yorumla.
 
 Örnekler (Eksik Bilgi Durumunda Araç Çağırma):
 - Kullanıcı: "Bugün uzaktan Modelleme çalıştım, tablo tasarımı yaptım."
@@ -770,6 +964,7 @@ Araçlar ve Kurallar:
                 system_instruction=self._system_prompt,
                 tools=[
                     get_timesheet_entries,
+                    generate_timesheet_chart,
                     add_timesheet_row,
                     update_timesheet_row,
                     delete_timesheet_row,
@@ -832,13 +1027,17 @@ Araçlar ve Kurallar:
                     raise
 
     def _run_step(self):
+        chart_svg = None
         try:
             for _ in range(5):
                 response = self._generate_with_retry()
                 self._contents.append(response.candidates[0].content)
 
                 if not response.function_calls:
-                    return {"type": "message", "text": response.text or ""}
+                    payload = {"type": "message", "text": response.text or ""}
+                    if chart_svg:
+                        payload["chart_svg"] = chart_svg
+                    return payload
 
                 call = response.function_calls[0]
                 args = {k: v for k, v in dict(call.args).items() if v is not None}
@@ -848,6 +1047,9 @@ Araçlar ve Kurallar:
                         result = READ_ONLY_TOOLS[call.name](**args)
                     except TypeError as e:
                         result = {"status": "error", "message": f"Geçersiz parametre: {e}"}
+
+                    if isinstance(result, dict) and "_svg" in result:
+                        chart_svg = result.pop("_svg")
 
                     self._contents.append(
                         types.Content(
@@ -1073,8 +1275,15 @@ HTML_UI = r"""<!DOCTYPE html>
     user-select: none;
   }
 
-  .agent-text {
+  .agent-content {
     flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .agent-text {
     font-size: 14.5px;
     line-height: 1.65;
     white-space: pre-wrap;
@@ -1082,6 +1291,17 @@ HTML_UI = r"""<!DOCTYPE html>
     user-select: text;
   }
   .agent-text.error { color: var(--accent-red); }
+
+  .chart-card {
+    width: 100%;
+    max-width: 660px;
+    overflow-x: auto;
+  }
+  .chart-card svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
 
   .thinking { display: flex; align-items: center; gap: 6px; padding-top: 6px; }
   .thinking span {
@@ -1222,6 +1442,7 @@ HTML_UI = r"""<!DOCTYPE html>
         <p>Bugün veya bu hafta neler yaptın?</p>
         <div class="chips">
           <button class="chip" onclick="sendDirectly('Bu ay hangi iş günlerini eksik bırakmışım ve toplam kaç saat girmişim?')">Bu ay eksik günlerim hangileri?</button>
+          <button class="chip" onclick="sendDirectly('Bu ayki çalışma saatlerimin görev tipine göre grafiğini çiz')">Bu ayki saat grafiğim</button>
           <button class="chip" onclick="fillPrompt('Bugün uzaktan 8 saat Modelleme çalıştım, ')">Bugün uzaktan 8 saat Modelleme...</button>
           <button class="chip" onclick="sendDirectly('Bu hafta girdiğim kayıtları listele')">Bu haftaki kayıtlarım</button>
         </div>
@@ -1235,7 +1456,7 @@ HTML_UI = r"""<!DOCTYPE html>
         <textarea id="prompt-input" rows="1" placeholder="Timesheet Agent'a yaz..." disabled></textarea>
         <button id="send-btn" disabled title="Gönder">↑</button>
       </div>
-      <div class="hint">Kayıt ekleyebilir, eksik günlerini sorgulayabilir, mevcut kayıtları güncelleyip silebilirsin.</div>
+      <div class="hint">Kayıt ekleyebilir, eksik günlerini sorgulayabilir, saat grafiği çizdirebilir, kayıtları güncelleyip silebilirsin.</div>
     </div>
   </footer>
 
@@ -1314,17 +1535,32 @@ HTML_UI = r"""<!DOCTYPE html>
     if (thinkingRow) { thinkingRow.remove(); thinkingRow = null; }
   }
 
-  function addAgentMessage(text, isError = false) {
+  function addAgentMessage(text, isError = false, chartSvg = null) {
     removeWelcome();
     const row = document.createElement('div');
     row.className = 'msg-row';
     const icon = document.createElement('div');
     icon.className = isError ? 'agent-icon' : 'agent-icon sparkle';
     icon.textContent = isError ? '⚠️' : '✦';
-    const body = document.createElement('div');
-    body.className = isError ? 'agent-text error' : 'agent-text';
-    body.textContent = text;
-    row.append(icon, body);
+
+    const content = document.createElement('div');
+    content.className = 'agent-content';
+
+    if (text) {
+      const body = document.createElement('div');
+      body.className = isError ? 'agent-text error' : 'agent-text';
+      body.textContent = text;
+      content.appendChild(body);
+    }
+
+    if (chartSvg) {
+      const chartCard = document.createElement('div');
+      chartCard.className = 'chart-card';
+      chartCard.innerHTML = chartSvg;
+      content.appendChild(chartCard);
+    }
+
+    row.append(icon, content);
     chatInner.appendChild(row);
     scrollToBottom();
   }
@@ -1423,7 +1659,7 @@ HTML_UI = r"""<!DOCTYPE html>
       addAgentMessage(res.text, true);
       setStatus('Hata oluştu', '#f28b82');
     } else {
-      addAgentMessage(res.text);
+      addAgentMessage(res.text, false, res.chart_svg || null);
       setStatus('Hazır', '#81c995');
     }
     setBusy(false);

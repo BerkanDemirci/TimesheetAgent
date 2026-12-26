@@ -5,12 +5,13 @@ Bu dosya, **Timesheet Agent** deposu üzerinde çalışacak yapay zekâ kodlama 
 ---
 
 ## 1. Proje Özeti ve Mimari Sınırlar
-* **Amaç:** Retable tablosundaki günlük timesheet kayıtlarını doğal Türkçe sohbetle yöneten, 16:00 Windows hatırlatıcılı masaüstü uygulaması.
+* **Amaç:** Retable tablosundaki günlük timesheet kayıtlarını doğal Türkçe sohbetle yöneten, sohbet içi inline SVG grafikler üreten ve 16:00 Windows hatırlatıcısı sunan masaüstü uygulaması.
 * **Temel Bileşenler:**
-  * `timesheet_gui.pyw` — `pywebview` tabanlı masaüstü arayüzü, `google-genai` (Gemini) ajan döngüsü, Retable API / yerel `sample_data.json` Demo Modu ve hafif CLI hatırlatıcı (`--kur`, `--kaldir`, `--reminder`, `--test-reminder`).
-  * `eval/run_eval.py` — Sabit referans tarihli (`23/12/2026`), 12 senaryolu otomatik değerlendirme harness'ı.
+  * `timesheet_gui.pyw` — `pywebview` tabanlı masaüstü arayüzü, `google-genai` (Gemini) ajan döngüsü, saf Python inline SVG grafik üretici (`generate_timesheet_chart`), Retable API / yerel `sample_data.json` Demo Modu ve hafif CLI hatırlatıcı (`--kur`, `--kaldir`, `--reminder`, `--test-reminder`).
+  * `eval/run_eval.py` — Sabit referans tarihli (`23/12/2026`), 14 senaryolu otomatik değerlendirme harness'ı.
   * `build.ps1` — Bağımsız Windows `.exe` paketleme betiği.
-* **Tek Model İlkesi:** Mimari yalnızca **Google Gemini** (`gemini-3.5-flash-lite`) üzerinde sadeleştirilmiştir. Yerel Ollama desteği, 12 senaryoluk testteki yüksek gecikme (~35 sn) ve düşük doğruluk (%41.7) nedeniyle bilinçli olarak kaldırılmıştır; açıkça istenmedikçe geri eklenmemelidir.
+* **Tek Model İlkesi (v1):** Mimari yalnızca **Google Gemini** (`gemini-3.5-flash-lite`) üzerinde sadeleştirilmiştir. Yerel Ollama desteği, 12 senaryoluk testteki yüksek gecikme (~35 sn) ve düşük doğruluk (%41.7) nedeniyle bilinçli olarak kaldırılmıştır; açıkça istenmedikçe geri eklenmemelidir.
+* **Sıfır Grafik Kütüphanesi İlkesi:** Sohbet içi grafikler saf Python inline `<svg>` ve yan kanal (`_svg` -> `chart_svg`) aktarımı ile üretilir; `.exe` boyutunu şişirecek `matplotlib`/`plotly` bağımlılıkları eklenmemeli ve ham `<svg>` kodu LLM geçmişine gönderilmemelidir.
 
 ---
 
@@ -22,7 +23,7 @@ Bu dosya, **Timesheet Agent** deposu üzerinde çalışacak yapay zekâ kodlama 
 ---
 
 ## 3. Ürün ve Güvenlik Korkulukları (Guardrails)
-* **İnsan Onayı (Human-in-the-Loop):** Veri değiştiren hiçbir araç (`add_timesheet_row`, `update_timesheet_row`, `delete_timesheet_row`) kullanıcıya onay kartı göstermeden doğrudan çalıştırılmamalıdır.
+* **İnsan Onayı (Human-in-the-Loop):** Veri değiştiren hiçbir araç (`add_timesheet_row`, `update_timesheet_row`, `delete_timesheet_row`) kullanıcıya onay kartı göstermeden doğrudan çalıştırılmamalıdır. Okuma araçları (`get_timesheet_entries`, `generate_timesheet_chart`) onay gerektirmeden çalışır.
 * **Eksik Bilgi Kuralı:** `task_tipi`, `calisma_yeri` veya `sure` alanlarından herhangi biri kullanıcı mesajında açıkça yoksa ajan varsayım yapmamalı, araç çağırmadan kullanıcıya soru sormalıdır.
 * **Doğrulanmış `row_id`:** Güncelleme ve silme işlemlerinde `row_id` asla tahmin edilmemeli, önce `get_timesheet_entries` çağrısıyla doğrulanmalıdır.
 * **Demo Modu Sürekliliği:** `RETABLE_API_KEY` boşsa veya `--demo` parametresi verilmişse uygulama yerel `sample_data.json` ile tam işlevsel çalışmaya devam etmelidir.
@@ -49,7 +50,7 @@ Her anlamlı değişiklik sonrasında aşağıdaki kontroller sırayla doğrulan
    ```powershell
    .\.venv\Scripts\python.exe .\eval\run_eval.py --provider gemini
    ```
-   *(Hedef: **%90+ doğruluk**, ortalama yanıt süresi **< 2 sn**, tüm eksik bilgi güvenlik testleri `TC08–TC10` ve `row_id` testleri `TC11–TC12` `PASS`.)*
+   *(Hedef: **%90+ doğruluk**, ortalama yanıt süresi **< 2 sn**, tüm eksik bilgi güvenlik testleri `TC08–TC10`, `row_id` testleri `TC11–TC12` ve grafik testleri `TC13–TC14` `PASS`.)*
 3. **Paketleme ve Yayın (Release):**
    ```powershell
    .\build.ps1

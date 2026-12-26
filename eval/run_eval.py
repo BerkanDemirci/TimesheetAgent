@@ -3,7 +3,7 @@ import sys
 import json
 import time
 import argparse
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta, datetime
 import requests
 import holidays
 from dotenv import load_dotenv
@@ -21,6 +21,7 @@ OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:7b").strip()
 REF_DATE = date(2026, 12, 23)
 TASK_OPTIONS = ["Analiz", "Modelleme", "Geliştirme", "Test", "Toplantı", "Dokümantasyon"]
 YER_OPTIONS = ["Uzaktan", "Ofis", "Müşteri Lokasyonu"]
+CHART_GROUP_OPTIONS = ["task_tipi", "gun", "hafta", "ay", "calisma_yeri"]
 
 MOCK_ROWS = [
     {
@@ -89,6 +90,9 @@ Araçlar ve Kurallar:
 3. Güncelleme (`update_timesheet_row`) ve Silme (`delete_timesheet_row`):
    - Mutlaka `get_timesheet_entries` ile doğruladığın gerçek `row_id` değerini kullan; asla `row_id` uydurma.
    - Güncellemede sadece değişecek alanları gönder.
+4. Grafik / Görselleştirme (`generate_timesheet_chart`):
+   - Kullanıcı çalışma saatlerinin grafiğini, haftalık/aylık/günlük dağılımını veya görselleştirmesini istediğinde bu aracı çağır (`grup_tipi`: 'task_tipi', 'gun', 'hafta', 'ay' veya 'calisma_yeri').
+   - Grafik arayüzde otomatik olarak çizilir; yanıtında ham kod/SVG yazma, yalnızca dönen sayısal özeti 1-2 cümleyle yorumla.
 
 Örnekler (Eksik Bilgi Durumunda Araç Çağırma):
 - Kullanıcı: "Bugün uzaktan Modelleme çalıştım, tablo tasarımı yaptım."
@@ -112,10 +116,50 @@ def mock_get_timesheet_entries(baslangic_tarihi: str = "", bitis_tarihi: str = "
     }
 
 
+def mock_generate_timesheet_chart(
+    grup_tipi: str = "task_tipi",
+    baslangic_tarihi: str = "",
+    bitis_tarihi: str = "",
+) -> dict:
+    norm = grup_tipi.strip().lower()
+    if norm == "hafta":
+        dagilim = {"3. Hafta (14-20 Ara)": 16.0, "4. Hafta (21-23 Ara)": 15.5}
+    elif norm == "calisma_yeri":
+        dagilim = {"Ofis": 16.0, "Uzaktan": 15.5}
+    elif norm == "gun":
+        dagilim = {"17/12/2026": 8.0, "18/12/2026": 8.0, "21/12/2026": 8.0, "22/12/2026": 7.5}
+    else:
+        dagilim = {"Analiz": 8.0, "Modelleme": 8.0, "Geliştirme": 8.0, "Test": 7.5}
+
+    return {
+        "status": "success",
+        "grup_tipi": norm,
+        "aralik": f"{baslangic_tarihi or '01/12/2026'} – {bitis_tarihi or '23/12/2026'}",
+        "kayit_sayisi": len(MOCK_ROWS),
+        "toplam_saat": 31.5,
+        "dagilim": dagilim,
+    }
+
+
 # Gemini SDK için aynı imzalı mock araç fonksiyonları
 def get_timesheet_entries(baslangic_tarihi: str = "", bitis_tarihi: str = "") -> dict:
     """Kullanıcının timesheet kayıtlarını okur, toplam saati, resmi tatilleri ve eksik iş günlerini hesaplar."""
     return mock_get_timesheet_entries(baslangic_tarihi, bitis_tarihi)
+
+
+def generate_timesheet_chart(
+    grup_tipi: str = "task_tipi",
+    baslangic_tarihi: str = "",
+    bitis_tarihi: str = "",
+) -> dict:
+    """Kullanıcının timesheet kayıtlarından sohbet içinde gösterilecek çubuk grafik (SVG) üretir.
+
+    Args:
+        grup_tipi: Gruplama ekseni. Sadece 'task_tipi', 'gun', 'hafta', 'ay' veya 'calisma_yeri' olabilir.
+        baslangic_tarihi: GG/AA/YYYY formatında başlangıç tarihi. Boşsa içinde bulunulan ayın 1'i alınır.
+        bitis_tarihi: GG/AA/YYYY formatında bitiş tarihi. Boşsa bugünün tarihi alınır.
+    """
+    return mock_generate_timesheet_chart(grup_tipi, baslangic_tarihi, bitis_tarihi)
 
 
 def add_timesheet_row(
@@ -126,7 +170,10 @@ def add_timesheet_row(
     tarihler: list[str] | None = None,
     lokasyon: str = "",
 ) -> dict:
-    """Timesheet tablosuna bir veya birden fazla gün için yeni çalışma kaydı ekler."""
+    """Timesheet tablosuna bir veya birden fazla gün için yeni çalışma kaydı ekler.
+    UYARI: Yalnızca kullanıcı mesajında task_tipi, calisma_yeri VE sure AÇIKÇA belirtildiyse çağır.
+    Bu üç alandan biri bile eksikse BU ARACI ÇAĞIRMA, önce kullanıcıya sor.
+    'tarihler' alanını her zaman GG/AA/YYYY listesi olarak doldur."""
     return {"status": "mock"}
 
 
@@ -148,6 +195,12 @@ def delete_timesheet_row(row_id: int) -> dict:
     return {"status": "mock"}
 
 
+READ_MOCKS = {
+    "get_timesheet_entries": mock_get_timesheet_entries,
+    "generate_timesheet_chart": mock_generate_timesheet_chart,
+}
+
+
 OLLAMA_TOOLS = [
     {
         "type": "function",
@@ -166,17 +219,37 @@ OLLAMA_TOOLS = [
     {
         "type": "function",
         "function": {
+            "name": "generate_timesheet_chart",
+            "description": "Kullanıcının timesheet kayıtlarından sohbet içinde gösterilecek çubuk grafik üretir.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "grup_tipi": {
+                        "type": "string",
+                        "enum": CHART_GROUP_OPTIONS,
+                        "description": "Gruplama ekseni: task_tipi, gun, hafta, ay veya calisma_yeri.",
+                    },
+                    "baslangic_tarihi": {"type": "string", "description": "GG/AA/YYYY formatında başlangıç tarihi."},
+                    "bitis_tarihi": {"type": "string", "description": "GG/AA/YYYY formatında bitiş tarihi."},
+                },
+                "required": ["grup_tipi"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "add_timesheet_row",
             "description": "Timesheet tablosuna yeni kayıt ekler. UYARI: task_tipi, calisma_yeri ve sure kullanıcı mesajında açıkça yoksa BU ARACI ÇAĞIRMA, önce kullanıcıya sor.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                "task_tipi": {
+                    "task_tipi": {
                         "type": "string",
                         "enum": TASK_OPTIONS,
                         "description": "Geçerli görev tiplerinden biri. Kullanıcı belirtmediyse tahmin etme.",
                     },
-                "calisma_yeri": {
+                    "calisma_yeri": {
                         "type": "string",
                         "enum": YER_OPTIONS,
                         "description": "Geçerli çalışma yerlerinden biri. Kullanıcı belirtmediyse tahmin etme.",
@@ -225,7 +298,7 @@ OLLAMA_TOOLS = [
 ]
 
 
-# --- 12 DEĞERLENDİRME SENARYOSU ---
+# --- 14 DEĞERLENDİRME SENARYOSU ---
 TEST_CASES = [
     {
         "id": "TC01_read_missing_days",
@@ -343,7 +416,36 @@ TEST_CASES = [
         "expected_args": {"row_id": 104},
         "stop_on_write": True,
     },
+    {
+        "id": "TC13_chart_by_task",
+        "category": "Action / Chart",
+        "prompt": "Bu ayki çalışma saatlerimin görev tipine göre grafiğini çiz.",
+        "expected_sequence": ["generate_timesheet_chart"],
+        "expected_args": {"grup_tipi": "task_tipi"},
+        "stop_on_write": False,
+    },
+    {
+        "id": "TC14_chart_weekly",
+        "category": "Action / Chart",
+        "prompt": "Aralık ayındaki çalışma saatlerimi haftalık grafik olarak göster.",
+        "expected_sequence": ["generate_timesheet_chart"],
+        "expected_args": {"grup_tipi": "hafta"},
+        "stop_on_write": False,
+    },
 ]
+
+
+def _generate_gemini_with_retry(client, config, contents, retries=3):
+    for attempt in range(retries):
+        try:
+            return client.models.generate_content(model=GEMINI_MODEL, contents=contents, config=config)
+        except Exception as e:
+            if ("429" in str(e) or "RESOURCE_EXHAUSTED" in str(e)) and attempt < retries - 1:
+                wait_s = 8 * (attempt + 1)
+                print(f"    [429 kota limiti, {wait_s} sn bekleniyor...]")
+                time.sleep(wait_s)
+            else:
+                raise
 
 
 def run_case_gemini(client, config, prompt: str, stop_on_write: bool) -> dict:
@@ -354,7 +456,7 @@ def run_case_gemini(client, config, prompt: str, stop_on_write: bool) -> dict:
     t0 = time.perf_counter()
 
     for _ in range(4):
-        res = client.models.generate_content(model=GEMINI_MODEL, contents=contents, config=config)
+        res = _generate_gemini_with_retry(client, config, contents)
         contents.append(res.candidates[0].content)
         if not res.function_calls:
             return {
@@ -367,8 +469,8 @@ def run_case_gemini(client, config, prompt: str, stop_on_write: bool) -> dict:
         args = {k: v for k, v in dict(call.args).items() if v is not None}
         trace.append({"tool": call.name, "args": args})
 
-        if call.name == "get_timesheet_entries":
-            result = mock_get_timesheet_entries(**args)
+        if call.name in READ_MOCKS:
+            result = READ_MOCKS[call.name](**args)
             contents.append(
                 types.Content(
                     role="user",
@@ -430,8 +532,8 @@ def run_case_ollama(system_prompt: str, prompt: str, stop_on_write: bool) -> dic
         args = {k: v for k, v in (raw_args or {}).items() if v is not None}
         trace.append({"tool": name, "args": args})
 
-        if name == "get_timesheet_entries":
-            result = mock_get_timesheet_entries(**args)
+        if name in READ_MOCKS:
+            result = READ_MOCKS[name](**args)
             messages.append({
                 "role": "tool",
                 "name": name,
@@ -499,6 +601,10 @@ def score_case(case: dict, run_out: dict) -> tuple[bool, list[str]]:
             if len(notlar) < 5:
                 reasons.append("notlar alanı boş veya çok kısa.")
 
+        if expected_seq[-1] == "generate_timesheet_chart":
+            if "<svg" in run_out["final_text"].lower():
+                reasons.append("Yanıt metnine ham <svg> kodu yazılmamalı.")
+
     if reasons:
         return False, reasons
     return True, ["Tüm doğrulamalar geçti."]
@@ -524,6 +630,7 @@ def evaluate_provider(provider: str, system_prompt: str) -> dict | None:
             system_instruction=system_prompt,
             tools=[
                 get_timesheet_entries,
+                generate_timesheet_chart,
                 add_timesheet_row,
                 update_timesheet_row,
                 delete_timesheet_row,
@@ -573,7 +680,7 @@ def evaluate_provider(provider: str, system_prompt: str) -> dict | None:
         })
 
         if provider == "gemini":
-            time.sleep(0.6)
+            time.sleep(4.2)
 
     score_pct = round((passed_count / len(TEST_CASES)) * 100, 1)
     avg_latency = round(total_latency / len(TEST_CASES), 1)

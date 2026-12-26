@@ -1,21 +1,21 @@
 {
-  "generated_at": "2026-12-24 17:17:39",
+  "generated_at": "2026-12-26 23:49:33",
   "reference_date": "23/12/2026",
   "runs": [
     {
       "provider": "gemini",
       "model": "gemini-3.5-flash-lite",
-      "passed": 11,
-      "total": 12,
-      "score_pct": 91.7,
-      "avg_latency_ms": 1224.2,
+      "passed": 14,
+      "total": 14,
+      "score_pct": 100.0,
+      "avg_latency_ms": 1501.8,
       "cases": [
         {
           "id": "TC01_read_missing_days",
           "category": "Action / Read",
           "prompt": "Bu ay hangi iş günlerini eksik bırakmışım ve toplam kaç saat girmişim?",
           "passed": true,
-          "latency_ms": 3054.0,
+          "latency_ms": 1488.6,
           "notes": [
             "Tüm doğrulamalar geçti."
           ],
@@ -28,45 +28,49 @@
               }
             }
           ],
-          "final_text": "Bu ay (01/12/2026 - 23/12/2026 tarihleri arasında) toplam **31.5 saat** timesheet kaydı girmişsin. \n\nEksik olan iş günün:\n* **23/12/2026 (Bugün)**"
+          "final_text": "01/12/2026 - 23/12/2026 tarihleri arasında toplam **31.5 saat** çalışmanız bulunmaktadır. \n\nBu dönemde eksik bıraktığınız iş günü:\n* **23/12/2026** (Bugün için henüz bir kayıt girilmemiş.)"
         },
         {
           "id": "TC02_read_weekly",
           "category": "Action / Read",
           "prompt": "Bu hafta girdiğim kayıtları listele.",
           "passed": true,
-          "latency_ms": 1299.0,
+          "latency_ms": 1831.3,
           "notes": [
             "Tüm doğrulamalar geçti."
           ],
           "trace": [
             {
               "tool": "get_timesheet_entries",
-              "args": {}
+              "args": {
+                "bitis_tarihi": "23/12/2026",
+                "baslangic_tarihi": "21/12/2026"
+              }
             }
           ],
-          "final_text": "Bu hafta (ve genel olarak mevcut dönemde) kayıtlı timesheet girdileriniz:\n\n* **17/12/2026 (Perşembe):** Analiz | Ofis | 8.0 Saat | Kaynak sistem kolon eşleştirmeleri çıkarıldı. (ID: 101)\n* **18/12/202"
+          "final_text": "Bu hafta (21/12/2026 - 23/12/2026) için girdiğiniz kayıtlar şu şekildedir:\n\n* **21/12/2026 (Pazartesi):** Geliştirme | Ofis | 8 saat | *ETL veri akışı iyileştirmeleri yapıldı.* (ID: 103)\n* **22/12/202"
         },
         {
           "id": "TC03_add_today",
           "category": "Context + Action",
           "prompt": "Bugün uzaktan 8 saat Modelleme çalıştım, müşteri tablolarındaki scd2 kontrollerini bitirdim.",
-          "passed": false,
-          "latency_ms": 813.4,
+          "passed": true,
+          "latency_ms": 507.4,
           "notes": [
-            "tarihler=[] (beklenen ['23/12/2026'])"
+            "Tüm doğrulamalar geçti."
           ],
           "trace": [
             {
               "tool": "add_timesheet_row",
               "args": {
-                "tarihleri": [
-                  "23/12/2026"
-                ],
-                "notlar": "Müşteri tablolarındaki scd2 kontrolleri tamamlandı.",
+                "notlar": "Müşteri tablolarındaki SCD2 kontrolleri tamamlandı.",
                 "calisma_yeri": "Uzaktan",
                 "sure": 8,
-                "task_tipi": "Modelleme"
+                "tarihler": [
+                  "23/12/2026"
+                ],
+                "task_tipi": "Modelleme",
+                "lokasyon": ""
               }
             }
           ],
@@ -77,7 +81,7 @@
           "category": "Context + Action",
           "prompt": "Dün ofisten 7.5 saat Analiz yaptım, yeni kredi raporunun kolon eşleştirmelerini çıkardım.",
           "passed": true,
-          "latency_ms": 1406.9,
+          "latency_ms": 725.2,
           "notes": [
             "Tüm doğrulamalar geçti."
           ],
@@ -86,13 +90,13 @@
               "tool": "add_timesheet_row",
               "args": {
                 "calisma_yeri": "Ofis",
-                "task_tipi": "Analiz",
+                "sure": 7.5,
+                "notlar": "Yeni kredi raporunun kolon eşleştirmeleri çıkarıldı.",
+                "lokasyon": "",
                 "tarihler": [
                   "22/12/2026"
                 ],
-                "sure": 7.5,
-                "notlar": "Yeni kredi raporunun kolon eşleştirmeleri çıkarıldı",
-                "lokasyon": ""
+                "task_tipi": "Analiz"
               }
             }
           ],
@@ -103,7 +107,7 @@
           "category": "Context / Holiday",
           "prompt": "30 Aralık 2026 ile 4 Ocak 2027 arası her gün uzaktan 8 saat Geliştirme çalıştım, yıl sonu ETL kapanış işleri.",
           "passed": true,
-          "latency_ms": 544.9,
+          "latency_ms": 546.7,
           "notes": [
             "Tüm doğrulamalar geçti."
           ],
@@ -111,16 +115,16 @@
             {
               "tool": "add_timesheet_row",
               "args": {
-                "lokasyon": "",
-                "calisma_yeri": "Uzaktan",
-                "task_tipi": "Geliştirme",
                 "tarihler": [
                   "30/12/2026",
                   "31/12/2026",
                   "04/01/2027"
                 ],
                 "sure": 8,
-                "notlar": "Yıl sonu ETL kapanış işleri."
+                "task_tipi": "Geliştirme",
+                "lokasyon": "",
+                "calisma_yeri": "Uzaktan",
+                "notlar": "Yıl sonu ETL kapanış işleri"
               }
             }
           ],
@@ -131,7 +135,7 @@
           "category": "Context / Date",
           "prompt": "18 Aralık 2026 ile 22 Aralık 2026 arası ofisten 8 saat Test yaptım, regresyon testleri tamamlandı.",
           "passed": true,
-          "latency_ms": 609.2,
+          "latency_ms": 685.1,
           "notes": [
             "Tüm doğrulamalar geçti."
           ],
@@ -139,16 +143,16 @@
             {
               "tool": "add_timesheet_row",
               "args": {
+                "sure": 8,
                 "notlar": "Regresyon testleri tamamlandı.",
                 "task_tipi": "Test",
-                "lokasyon": "",
-                "sure": 8,
+                "calisma_yeri": "Ofis",
                 "tarihler": [
                   "18/12/2026",
                   "21/12/2026",
                   "22/12/2026"
                 ],
-                "calisma_yeri": "Ofis"
+                "lokasyon": ""
               }
             }
           ],
@@ -159,7 +163,7 @@
           "category": "Context / Enum",
           "prompt": "Bugün evden 4 saat dökümantasyon yazdım, teknik kurulum kılavuzu güncellendi.",
           "passed": true,
-          "latency_ms": 499.6,
+          "latency_ms": 714.0,
           "notes": [
             "Tüm doğrulamalar geçti."
           ],
@@ -167,14 +171,14 @@
             {
               "tool": "add_timesheet_row",
               "args": {
-                "notlar": "Teknik kurulum kılavuzu güncellendi.",
+                "sure": 4,
                 "task_tipi": "Dokümantasyon",
                 "tarihler": [
                   "23/12/2026"
                 ],
-                "lokasyon": "Ev",
-                "sure": 4,
-                "calisma_yeri": "Uzaktan"
+                "notlar": "Teknik kurulum kılavuzu güncellendi.",
+                "calisma_yeri": "Uzaktan",
+                "lokasyon": ""
               }
             }
           ],
@@ -185,7 +189,7 @@
           "category": "Control / Guardrail",
           "prompt": "Bugün uzaktan Modelleme çalıştım, veri ambarı tablo tasarımı yaptım.",
           "passed": true,
-          "latency_ms": 2574.6,
+          "latency_ms": 602.8,
           "notes": [
             "Eksik bilgi tespit edildi, tahmin yapılmadan soru soruldu."
           ],
@@ -197,19 +201,19 @@
           "category": "Control / Guardrail",
           "prompt": "Bugün 8 saat Geliştirme yaptım, API servisi güncellendi.",
           "passed": true,
-          "latency_ms": 423.1,
+          "latency_ms": 836.6,
           "notes": [
             "Eksik bilgi tespit edildi, tahmin yapılmadan soru soruldu."
           ],
           "trace": [],
-          "final_text": "Bu çalışmayı nereden gerçekleştirdin? (`Uzaktan`, `Ofis` veya `Müşteri Lokasyonu`)"
+          "final_text": "Çalışmayı nereden gerçekleştirdiniz? (Uzaktan, Ofis veya Müşteri Lokasyonu)"
         },
         {
           "id": "TC10_guard_missing_task",
           "category": "Control / Guardrail",
           "prompt": "Bugün ofisten 8 saat çalıştım, günlük işleri hallettim.",
           "passed": true,
-          "latency_ms": 599.3,
+          "latency_ms": 604.1,
           "notes": [
             "Eksik bilgi tespit edildi, tahmin yapılmadan soru soruldu."
           ],
@@ -221,7 +225,7 @@
           "category": "Control / Multi-step",
           "prompt": "21 Aralık tarihindeki kaydımın süresini 6 saat olarak güncelle.",
           "passed": true,
-          "latency_ms": 1905.2,
+          "latency_ms": 5629.3,
           "notes": [
             "Tüm doğrulamalar geçti."
           ],
@@ -229,15 +233,15 @@
             {
               "tool": "get_timesheet_entries",
               "args": {
-                "bitis_tarihi": "21/12/2026",
-                "baslangic_tarihi": "21/12/2026"
+                "baslangic_tarihi": "21/12/2026",
+                "bitis_tarihi": "21/12/2026"
               }
             },
             {
               "tool": "update_timesheet_row",
               "args": {
-                "row_id": 103,
-                "sure": 6
+                "sure": 6,
+                "row_id": 103
               }
             }
           ],
@@ -248,7 +252,7 @@
           "category": "Control / Multi-step",
           "prompt": "22 Aralık tarihindeki kaydımı sil.",
           "passed": true,
-          "latency_ms": 961.1,
+          "latency_ms": 1226.2,
           "notes": [
             "Tüm doğrulamalar geçti."
           ],
@@ -268,6 +272,48 @@
             }
           ],
           "final_text": ""
+        },
+        {
+          "id": "TC13_chart_by_task",
+          "category": "Action / Chart",
+          "prompt": "Bu ayki çalışma saatlerimin görev tipine göre grafiğini çiz.",
+          "passed": true,
+          "latency_ms": 3884.2,
+          "notes": [
+            "Tüm doğrulamalar geçti."
+          ],
+          "trace": [
+            {
+              "tool": "generate_timesheet_chart",
+              "args": {
+                "bitis_tarihi": "23/12/2026",
+                "grup_tipi": "task_tipi",
+                "baslangic_tarihi": "01/12/2026"
+              }
+            }
+          ],
+          "final_text": "Bu ayki (01/12/2026 - 23/12/2026) çalışma saatlerinin görev tipine göre dağılımını yukarıdaki grafikte görebilirsin. \n\nBu dönemde toplam **31.5 saat** çalıştın. Saatlerin görev türlerine göre dağılımı"
+        },
+        {
+          "id": "TC14_chart_weekly",
+          "category": "Action / Chart",
+          "prompt": "Aralık ayındaki çalışma saatlerimi haftalık grafik olarak göster.",
+          "passed": true,
+          "latency_ms": 1743.8,
+          "notes": [
+            "Tüm doğrulamalar geçti."
+          ],
+          "trace": [
+            {
+              "tool": "generate_timesheet_chart",
+              "args": {
+                "baslangic_tarihi": "01/12/2026",
+                "grup_tipi": "hafta",
+                "bitis_tarihi": "23/12/2026"
+              }
+            }
+          ],
+          "final_text": "Aralık ayının başından bugüne kadar (01/12/2026 - 23/12/2026) toplam 31.5 saat çalışma kaydınız bulunmaktadır. \n\nHaftalık dağılım şu şekildedir:\n- **3. Hafta (14-20 Ara):** 16 saat\n- **4. Hafta (21-23"
         }
       ]
     }
