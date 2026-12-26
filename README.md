@@ -82,6 +82,25 @@ Ardından `.env.example` dosyasını `.env` olarak kopyalayıp `GEMINI_API_KEY` 
 ## Canlı Retable Modu ve Hatırlatıcı Komutları (Opsiyonel)
 
 * **Canlı Retable bağlantısı:** `.env` dosyasında `DEMO_MODE=false` yapıp kendi `RETABLE_API_KEY`, tablo ve kolon ID alanlarınızı doldurmanız yeterlidir.
+
+### Canlı Retable Kurulumu (Opsiyonel)
+
+1. **Demo Modunu Kapatın:** `.env` dosyasında `DEMO_MODE=false` yapın.
+2. **Retable API Anahtarı (`RETABLE_API_KEY`):** Retable hesabınızda **Account Settings → API** bölümünden kişisel API anahtarınızı oluşturup `.env` dosyasına yapıştırın.
+3. **Ana Tablo ve Referans Tablo ID'leri (`RETABLE_ID`, `RETABLE_REF_*`):**
+   * Retable'da ilgili tabloyu açtığınızda tarayıcı adres çubuğundaki tablo kimliğini (veya API dokümantasyonu sekmesindeki `retable_id` değerini) kopyalayın.
+   * Uygulama, açılışta seçenek listelerini çekmek için 3 referans tablosunun (`RETABLE_REF_EKIP_ID`, `RETABLE_REF_TASK_ID`, `RETABLE_REF_YER_ID`) **ilk kolonunu** okur.
+   * `.env` içindeki `DEFAULT_AD_SOYAD` değeri, `proje_ekibi` referans tablosundaki adınızla **birebir aynı** olmalıdır.
+4. **Kolon ID'lerini (`RETABLE_COL_*`) Öğrenme:**
+   * Ana tablonuzun kolon ID'lerini (`ad_soyad`, `tarih`, `task_tipi`, `calisma_yeri`, `sure`, `notlar`, `lokasyon`) görmek için PowerShell'de şu komutu çalıştırabilirsiniz:
+
+     ```powershell
+     $headers = @{ ApiKey = "RETABLE_API_KEY_BURAYA" }
+     (Invoke-RestMethod -Uri "https://api.retable.io/v1/public/retable/RETABLE_ID_BURAYA" -Headers $headers).data.columns | Select-Object title, column_id
+     ```
+
+   * Çıktıdaki `column_id` değerlerini `.env` dosyasındaki ilgili `RETABLE_COL_*` alanlarına eşleştirip kaydedin.
+
 * **16:00 Windows Hatırlatıcısını Kurma / Kaldırma / Test Etme:**
   ```powershell
   .\.venv\Scripts\python.exe .\timesheet_gui.pyw --kur

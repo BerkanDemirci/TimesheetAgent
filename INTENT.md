@@ -24,5 +24,5 @@ Günlük çalışma kayıtlarını Retable (veya benzeri tablo araçları) üzer
 ## 5. Başarı Ölçütleri (İşe Yaradığını Nasıl Anlarız?)
 * Günlük timesheet kaydının tek bir mesaj ve tek onay tıklamasıyla saniyeler içinde tamamlanması.
 * Eksik bilgi verildiğinde (saat, çalışma yeri veya görev tipi belirtilmediğinde) asistanın varsayım yapmayıp kullanıcıya soru sorması.
-* 14 senaryoluk otomatik değerlendirme test setinde **%90 ve üzeri doğruluk** ile (kota beklemesi hariç) **2 saniyenin altında** ortalama yanıt süresi elde edilmesi.
+* 14 senaryoluk otomatik değerlendirme test setinde **%90 ve üzeri doğruluk** ile **2 saniyenin altında** ortalama yanıt süresi elde edilmesi.
 * Depoyu indiren bir başkasının kendi Retable hesabı olmadan, tek komutla (`--demo`) uygulamayı açıp ekleme, okuma, grafik çizdirme, güncelleme ve silme akışlarının tamamını sorunsuz test edebilmesi.
