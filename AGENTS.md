@@ -1,6 +1,6 @@
 # Yapay Zekâ Ajan Çalışma Kuralları (AGENTS) — Timesheet Agent
 
-Bu dosya, **Timesheet Agent** deposu üzerinde çalışacak yapay zekâ kodlama ajanlarının (ve asistanlarının) uyması gereken çalışma ilkelerini, mimari sınırları ve güvenlik kurallarını tanımlar.
+Bu dosya, **Timesheet Agent** deposu üzerinde çalışacak yapay zekâ kodlama ajanlarının uyması gereken mimari sınırları, güvenlik ilkelerini ve çalıştırma/test/yayın kurallarını tanımlar.
 
 ---
 
@@ -8,7 +8,7 @@ Bu dosya, **Timesheet Agent** deposu üzerinde çalışacak yapay zekâ kodlama 
 * **Amaç:** Retable tablosundaki günlük timesheet kayıtlarını doğal Türkçe sohbetle yöneten, 16:00 Windows hatırlatıcılı masaüstü uygulaması.
 * **Temel Bileşenler:**
   * `timesheet_gui.pyw` — `pywebview` tabanlı masaüstü arayüzü, `google-genai` (Gemini) ajan döngüsü, Retable API / yerel `sample_data.json` Demo Modu ve hafif CLI hatırlatıcı (`--kur`, `--kaldir`, `--reminder`, `--test-reminder`).
-  * `eval/run_eval.py` — Sabit referans tarihli (`23/12/2026`), 12 senaryolu otomatik değerlendirme test seti.
+  * `eval/run_eval.py` — Sabit referans tarihli (`23/12/2026`), 12 senaryolu otomatik değerlendirme harness'ı.
   * `build.ps1` — Bağımsız Windows `.exe` paketleme betiği.
 * **Tek Model İlkesi:** Mimari yalnızca **Google Gemini** (`gemini-3.5-flash-lite`) üzerinde sadeleştirilmiştir. Yerel Ollama desteği, 12 senaryoluk testteki yüksek gecikme (~35 sn) ve düşük doğruluk (%41.7) nedeniyle bilinçli olarak kaldırılmıştır; açıkça istenmedikçe geri eklenmemelidir.
 
@@ -30,17 +30,29 @@ Bu dosya, **Timesheet Agent** deposu üzerinde çalışacak yapay zekâ kodlama 
 
 ---
 
-## 4. İş Birliği ve Geliştirme Kuralları
-* **Sade ve adım adım iletişim:** Her adımı sade Türkçe ile, tek tek açıkla. Kullanıcının manuel yapması gereken adımlarda (hesap açma, anahtar yapıştırma, GitHub işlemi) tam olarak nereye tıklayacağını ve ne yapacağını net biçimde belirt.
-* **Teknik sorumluluk:** Kurulum, kodlama, bağımlılık yönetimi, çalıştırma ve hata ayıklama işlerini üstlen; kullanıcıya yalnızca ürünün ne yapması gerektiğini sor ve basit, yaygın araçları tercih et.
-* **Zaman ve kapsam kuralı:** İnsan ekiplerinin haftalarla ölçtüğü işleri saatler içinde geliştirebilirsin. Gün, hafta veya ay cinsinden süre tahmini yapma; zaman gerekçesiyle kapsamı daraltma veya eksik ilk sürüm önerme.
-* **Güncel belgeler:** Bir kütüphaneyi kullanmadan önce güncel dokümantasyonunu doğrula ve yeni sürümünü kullan (ör. `google-genai` SDK); eski veya kullanımdan kalkmış API'lere güvenme.
-* **Canlı dokümantasyon:** Yapılan her anlamlı değişiklikten sonra `PROGRESS.md` ve `README.md` dosyalarını güncel tut.
+## 4. Mühendislik ve Geliştirme Kuralları
+* **Ölçüm odaklı karar alma:** Prompt, araç şeması veya model değişikliği yapıldığında başarı tahmine bırakılmamalı; `eval/run_eval.py` çıktılarıyla önce/sonra karşılaştırması yapılmalıdır.
+* **Güncel kütüphane ve belgeler:** Bir kütüphaneyi kullanmadan önce resmî ve güncel dokümantasyonunu doğrula (ör. `google-genai` SDK); eski veya kullanımdan kalkmış API'lere güvenme.
+* **Zaman ve kapsam kuralı:** Gün, hafta veya ay cinsinden süre tahmini yapma; zaman gerekçesiyle kapsamı daraltma veya eksik ilk sürüm önerme. Planlanan özelliği eksiksiz uygula ve doğrula.
+* **Canlı dokümantasyon:** Yapılan her anlamlı mimari veya ürün değişikliğinden sonra `PROGRESS.md` ve `README.md` dosyalarını, kurallar değiştiğinde ise bu dosyayı (`AGENTS.md`) güncelle.
 
 ---
 
-## 5. Değişiklik Sonrası Doğrulama (Definition of Done)
-Prompt, araç şeması veya tarih/tatil mantığında bir değişiklik yapıldığında şu kontroller tamamlanmalıdır:
-1. Demo Modu açılış kontrolü: `.\.venv\Scripts\python.exe .\timesheet_gui.pyw --demo`
-2. Otomatik değerlendirme testi: `.\.venv\Scripts\python.exe .\eval\run_eval.py --provider gemini` (hedef: **%90+ doğruluk**, tüm eksik bilgi güvenlik testleri `PASS`).
-3. Gizli veri taraması: Commit öncesinde `.env`, `agent.log` ve `sample_data.json` dosyalarının `.gitignore` kapsamında kaldığından emin ol.
+## 5. Çalıştırma, Test ve Yayına Alma (Definition of Done)
+Her anlamlı değişiklik sonrasında aşağıdaki kontroller sırayla doğrulanmalıdır:
+
+1. **Çalıştırma (Demo Modu):**
+   ```powershell
+   .\.venv\Scripts\python.exe .\timesheet_gui.pyw --demo
+   ```
+2. **Otomatik Değerlendirme (Test):**
+   ```powershell
+   .\.venv\Scripts\python.exe .\eval\run_eval.py --provider gemini
+   ```
+   *(Hedef: **%90+ doğruluk**, ortalama yanıt süresi **< 2 sn**, tüm eksik bilgi güvenlik testleri `TC08–TC10` ve `row_id` testleri `TC11–TC12` `PASS`.)*
+3. **Paketleme ve Yayın (Release):**
+   ```powershell
+   .\build.ps1
+   ```
+   *(Üretilen `TimesheetAgent-Windows.zip` arşivinin `.env`, `agent.log` ve `sample_data.json` içermediğini doğrulayıp GitHub Releases üzerinden yayımla.)*
+4. **Gizli Veri Kontrolü:** Commit öncesinde `.env`, `agent.log` ve `sample_data.json` dosyalarının `.gitignore` kapsamında kaldığından ve takip edilmediğinden emin ol.

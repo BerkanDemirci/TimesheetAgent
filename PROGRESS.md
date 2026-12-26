@@ -1,6 +1,22 @@
 # Geliştirme Günlüğü (PROGRESS) — Timesheet Agent
 
-Bu belge, **Timesheet Agent** projesinin fikirden ölçülüp doğrulanmış bir masaüstü uygulamasına dönüşüm sürecini, karşılaşılan sorunları ve veriyle alınan ürün kararlarını özetler.
+Bu belge, **Timesheet Agent** projesinin mimari planını, fikirden ölçülüp doğrulanmış bir masaüstü uygulamasına dönüşüm sürecini, karşılaşılan sorunları ve veriyle alınan mühendislik kararlarını özetler.
+
+---
+
+## Mimari ve Uygulama Planı
+
+### Birlikte Çalışan Bileşenler
+1. **Masaüstü Kullanıcı Arayüzü (`timesheet_gui.pyw` / `pywebview`):** Sohbet arayüzü, Human-in-the-Loop onay kartları, mükerrer kayıt uyarıları ve `Demo Modu` göstergesi.
+2. **Yapay Zekâ Ajan ve Araç Katmanı (`google-genai`):** Türkçe doğal dil anlama, sistem talimatları, dinamik tarih/tatil bağlamı (`holidays`) ve yapılandırılmış tool çağrıları (`get`, `add`, `update`, `delete`).
+3. **Veri ve Kalıcılık Katmanı:** Canlı ortamda **Retable REST API** (`requests`), API anahtarı olmadan test edilebilmesi için yerel JSON tabanlı **Demo Modu (`sample_data.json`)** ve gizli yapılandırma (`.env` / `python-dotenv`).
+4. **Arka Plan Hatırlatıcı Servisi (`--reminder` / `win11toast`):** Windows Görev Zamanlayıcı ile entegre, GUI ve AI bağımlılıklarını yüklemeden çalışan hafif CLI bildirim modu.
+5. **İzlenebilirlik ve Değerlendirme Katmanı (`agent.log` + `eval/run_eval.py`):** Dönen yerel loglama ve 12 senaryoluk otomatik puanlama harness'ı.
+
+### Kurs Alanları Haritası (Derinlemesine Alan: Control)
+* **Context:** Dinamik referans tarih + Türkiye resmi tatilleri bağlam enjeksiyonu, kategorik şema kısıtları (`enum`) ve few-shot negatif örneklerle güçlendirilmiş sistem prompt'u.
+* **Action:** Retable / Demo veri kaynağı üzerinde okuma ve yazma yapan 4 araçlık (tool) çok adımlı ajan akışı (`row_id` doğrulama zorunluluğu ile).
+* **Control *(Derinlemesine Alan)*:** Human-in-the-Loop onay kartı, eksik bilgide varsayım engelleyen güvenlik kuralları (guardrails), `agent.log` izlenebilirliği ve **12 senaryoluk puan üreten otomatik evaluation harness'ı (`eval/run_eval.py`)**.
 
 ---
 
@@ -49,11 +65,21 @@ Uygulamanın gerçekten doğru çalışıp çalışmadığını ölçmek için s
 * Günlük 15 saniyelik bir timesheet girişi için bu gecikme ve hata oranı pratik kullanım değerini düşürdüğünden, ölçüm verisine dayanarak yerel model kodu uygulamadan tamamen çıkarıldı ve mimari tek model (**Google Gemini**) üzerinde sadeleştirildi.
 * *Not:* Final testte başarısız görünen tek senaryo (`TC03_add_today`), modelin `tarihler=[]` göndermesinden kaynaklanmıştır; canlı uygulamada `_normalize_dates([])` fonksiyonu boş listeyi otomatik olarak bugüne tamamladığı için gerçek kullanımda hata oluşturmamaktadır.
 
+---
+
+## Faz 5 — Paketleme, Yayın ve Güvenlik Doğrulaması
+* **Yapılanlar:**
+  * `build.ps1` ile temiz `TimesheetAgent-Windows.zip` paketi üretildi (`.env`, `agent.log` ve `sample_data.json` içermediği doğrulandı) ve GitHub Releases (`v1.0.0`) üzerinden yayımlandı.
+  * AI video demo bağlantısı ve depo belgeleri (`INTENT.md`, `README.md`, `PROGRESS.md`, `AGENTS.md`) son teslim kriterlerine göre doğrulandı.
+
+---
+
 ## Gelecek Planları (v2 Yol Haritası)
 
 v1 kapsamı Windows 11 masaüstü deneyimi, insan onaylı kayıt akışı ve %91.7 doğruluk oranıyla tamamlandı. Ürünün ekip içi kullanımını ve erişilebilirliğini artırmak için v2 sürümünde planlanan geliştirmeler:
 
-- **İlk Açılış API Anahtarı Ekranı:** `.env` dosyasını elle düzenleme ihtiyacını ortadan kaldırarak `GEMINI_API_KEY` bilgisini doğrudan arayüzden alıp yerel olarak kaydetme.
-- **Hızlı Komut Butonları:** Sık kullanılan sorgular (*"Bu ay eksik günler?"*, *"Bu haftaki kayıtlarım"*, *"Örnek kayıt gir"*) için sohbet kutusu üstünde tek tık kısayollar.
-- **Platform Bağımsız Arayüz / Microsoft Teams Botu:** Windows dışındaki (macOS/Linux) ekip arkadaşlarının da kullanabilmesi için aynı çekirdek ajan mantığını web arayüzüne veya Microsoft Teams botuna taşıma.
-- **Haftalık/Aylık Özet Dışa Aktarımı:** Girilen çalışma kayıtlarını yönetici veya müşteri raporlaması için tek tıkla Excel/CSV özetine dönüştürme.
+* **İlk Açılış API Anahtarı Ekranı:** `.env` dosyasını elle düzenleme ihtiyacını ortadan kaldırarak `GEMINI_API_KEY` bilgisini doğrudan arayüzden alıp yerel olarak kaydetme.
+* **Hızlı Komut Butonları:** Sık kullanılan sorgular (*"Bu ay eksik günler?"*, *"Bu haftaki kayıtlarım"*, *"Örnek kayıt gir"*) için sohbet kutusu üstünde tek tık kısayollar.
+* **Platform Bağımsız Arayüz / Microsoft Teams Botu:** Windows dışındaki (macOS/Linux) ekip arkadaşlarının da kullanabilmesi için aynı çekirdek ajan mantığını web arayüzüne veya Microsoft Teams botuna taşıma.
+* **Haftalık/Aylık Özet Dışa Aktarımı:** Girilen çalışma kayıtlarını yönetici veya müşteri raporlaması için tek tıkla Excel/CSV özetine dönüştürme.
+* **Çoklu AI Model ve Sağlayıcı Desteği (Model-Agnostic Mimari):** Ajan katmanını tek bir SDK'ya bağımlı olmaktan çıkarıp ortak bir sağlayıcı arayüzüne (ör. OpenRouter veya LiteLLM) taşıma; kullanıcıların tercihine göre Gemini, OpenAI, Claude veya güçlü donanımlarda yeni nesil yerel modelleri seçebilmesi, kota/kesinti (`429`) anlarında otomatik yedek modele geçiş (fallback) ve tüm modellerin aynı 12 senaryoluk `eval/run_eval.py` setiyle karşılaştırılması.
