@@ -138,8 +138,6 @@ Testi kendi bilgisayarınızda çalıştırmak için:
 | **v3 (Guardrails)** | `gemini-3.5-flash-lite` | 11/12 | %91.7 | 1224 ms | Few-shot negatif örnekler + `429` retry ile tüm güvenlik ve `row_id` testleri geçti. |
 | **v4 (Final + Grafik)** | `gemini-3.5-flash-lite` | **14/14** | **%100.0** | **1501.8 ms** | `add_timesheet_row` docstring senkronizasyonu `TC03` hatasını giderdi; yeni `generate_timesheet_chart` aracı (`TC13–TC14`) mevcut okuma/güvenlik testlerinde regresyon yaratmadan geçti. |
 
-*\*Not: v4 çalıştırmasında ücretsiz 15 RPM kota limiti nedeniyle `TC13` içinde oluşan 24 sn'lik `429` beklemesi dâhil ham ortalama `3191.8 ms`, bekleme süresi hariç net model yanıt süresi **~1478 ms**'tir.*
-
 * **Veriyle Alınan Sadeleştirme Kararı:** Yerel Ollama (`qwen2.5:7b`) desteği, ölçüm sonuçlarındaki ~35 saniyelik gecikme ve %41.7 doğruluk nedeniyle çıkarılarak ürün tek model (**Google Gemini**) üzerinde sadeleştirilmiştir.
 
 ---
