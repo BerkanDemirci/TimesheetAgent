@@ -76,8 +76,6 @@ Uygulamanın doğruluğunu ölçmek için sabit referans tarihli (`23/12/2026`, 
 | **v3 (Guardrails)** | `gemini-3.5-flash-lite` | 11/12 | %91.7 | 1224 ms | Few-shot negatif örnekler + docstring uyarısı + `429` retry ile tüm güvenlik (`TC08–TC10`) ve `row_id` (`TC11–TC12`) testleri geçti. |
 | **v4 (Final + Grafik)** | `gemini-3.5-flash-lite` | **14/14** | **%100.0** | **1501.8 ms** | `TC03` dâhil tüm senaryolar ve yeni grafik testleri (`TC13–TC14`) regresyon olmadan geçti. |
 
-*\*v4 çalıştırmasında ücretsiz 15 RPM kotasına bağlı 24 sn `429` beklemesi dâhil ham ortalama 3191.8 ms, bekleme hariç net model yanıt süresi ~1478 ms'tir.*
-
 ---
 
 ## Faz 6 — Paketleme, Yayın ve Güvenlik Doğrulaması
