@@ -236,9 +236,9 @@ def _run_reminder_cli(args: list[str]):
             subprocess.run(
                 [
                     "powershell", "-NoProfile", "-Command",
-                    f'$t = Get-ScheduledTask -TaskName "{TASK_NAME}"; '
-                    f'$t.Settings.StartWhenAvailable = $true; '
-                    f'Set-ScheduledTask -InputObject $t',
+                    '$s = New-ScheduledTaskSettingsSet '
+                    '-AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable; '
+                    f'Set-ScheduledTask -TaskName "{TASK_NAME}" -Settings $s',
                 ],
                 check=True,
                 creationflags=NO_WINDOW,
